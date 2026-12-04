@@ -262,16 +262,17 @@ async function onDisconnected() {
   setStatus('Conexión perdida. Reconectando…', 'err');
   const ok = await connectWithRetries(8);
   reconnecting = false;
-  if (!ok && wantConnected) setStatus('No se pudo reconectar. Pedalea y pulsa «Conectar bici».', 'err');
+  if (!ok && wantConnected) autoConnect();
 }
 
 async function connect() {
   if (!navigator.bluetooth) { setStatus('Este navegador no admite Web Bluetooth. Usa Chrome en Android.', 'err'); return; }
   stopDemo();
+  stopAuto();
   try {
     setStatus('Buscando… pedalea para despertar la bici.');
     device = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'DFX70' }], optionalServices: [0x1826] });
-    device.addEventListener('gattserverdisconnected', onDisconnected);
+    hookBike(device);
     wantConnected = true;
     const ok = await connectWithRetries(6);
     if (!ok) setStatus('No se pudo conectar. Cierra la app de Sportstech, pedalea y reintenta.', 'err');
@@ -280,13 +281,83 @@ async function connect() {
   }
 }
 
+/* ===== Conexión automática (solo hay que elegir la bici a mano la primera vez) ===== */
+const BIKE_PREFIX = 'DFX70', AD_WAIT_MS = 20000;
+let autoAbort = null, autoRunning = false, autoStopped = false;
+const hooked = new WeakSet();
+function hookBike(dev) {
+  if (hooked.has(dev)) return;
+  hooked.add(dev);
+  dev.addEventListener('gattserverdisconnected', onDisconnected);
+}
+
+function stopAuto() {
+  autoStopped = true;
+  try { if (autoAbort) autoAbort.abort(); } catch (e) {}
+}
+
+async function savedBike() {
+  if (!navigator.bluetooth || !navigator.bluetooth.getDevices) return null;
+  try {
+    const list = await navigator.bluetooth.getDevices();
+    return list.find(d => (d.name || '').startsWith(BIKE_PREFIX)) || null;
+  } catch (e) { return null; }
+}
+
+// true = la bici se ha anunciado, false = no en este tiempo, null = el navegador no permite escuchar anuncios
+function bikeAdvertised(dev, ms) {
+  return new Promise(resolve => {
+    if (typeof dev.watchAdvertisements !== 'function') return resolve(null);
+    const ac = new AbortController();
+    autoAbort = ac;
+    let done = false, tm = null;
+    const onAd = () => finish(true);
+    function finish(v) {
+      if (done) return;
+      done = true; clearTimeout(tm);
+      dev.removeEventListener('advertisementreceived', onAd);
+      try { ac.abort(); } catch (e) {}
+      resolve(v);
+    }
+    tm = setTimeout(() => finish(false), ms);
+    ac.signal.addEventListener('abort', () => finish(false));
+    dev.addEventListener('advertisementreceived', onAd);
+    dev.watchAdvertisements({ signal: ac.signal }).catch(() => finish(null));
+  });
+}
+
+async function autoConnect() {
+  if (autoRunning || (device && device.gatt.connected)) return;
+  autoRunning = true; autoStopped = false;
+  try {
+    const dev = await savedBike();
+    if (!dev) { setStatus('Pulsa «Conectar bici» y elige tu bici (solo la primera vez).'); return; }
+    device = dev; hookBike(dev); wantConnected = true;
+    setStatus('Esperando a la bici… pedalea para despertarla.');
+    let misses = 0;
+    while (!autoStopped && wantConnected && !device.gatt.connected) {
+      const seen = await bikeAdvertised(device, AD_WAIT_MS);
+      if (autoStopped) break;
+      if (seen === false) {
+        if (++misses >= 3) setStatus('No encuentro la bici. Si otro móvil la está usando, desconéctalo. Pedalea, o pulsa «Conectar bici» para elegirla a mano.', 'err');
+        continue;
+      }
+      misses = 0;
+      if (await connectWithRetries(4)) return;
+      if (seen === null) await wait(3000);     // sin anuncios: se sigue probando a conectar directamente
+    }
+  } finally { autoRunning = false; }
+}
+
 /* ===== Pantalla encendida y pantalla completa ===== */
 let wakeLock = null;
 async function keepAwake() {
   try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && wantConnected) keepAwake();
+  if (document.visibilityState !== 'visible') return;
+  if (device && device.gatt.connected) keepAwake();
+  else autoConnect();
 });
 
 async function toggleFull() {
@@ -324,9 +395,10 @@ function demo() {
 $('connect').addEventListener('click', connect);
 $('reset').addEventListener('click', resetView);
 $('scopebtn').addEventListener('click', cycleScope);
-show();
 $('full').addEventListener('click', toggleFull);
 $('demo').addEventListener('click', demo);
+show();
+autoConnect();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>

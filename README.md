@@ -35,6 +35,15 @@ La página es pública, pero solo contiene la app: no guarda ni envía datos tuy
 
 Si la conexión se corta, la app intenta reconectar sola. **Reiniciar** pone a cero distancia, tiempo y calorías. **Demo** enseña la pantalla con datos inventados.
 
+## Conexión automática
+
+La primera vez, pulsa **Conectar bici** y elige tu bici a mano. Chrome recuerda esa elección y, a partir de entonces, la app se conecta sola cada vez que la abres: espera a que la bici se despierte y conecta en cuanto empiezas a pedalear. Si la conexión se corta, también vuelve a conectar sola.
+
+- Si pasados unos 60 segundos no encuentra la bici, lo avisa en la barra de estado y sigue buscando. Pulsa **Conectar bici** para elegirla a mano.
+- La bici solo admite un móvil a la vez. Si otro móvil (o la app de Sportstech) está conectado, la bici no se anuncia a nadie: hay que desconectarla de ese otro aparato.
+- Si no se conecta sola ni siquiera después de elegirla a mano, escribe `chrome://flags` en Chrome, busca **Web Bluetooth new permissions backend** (y, si hace falta, **Experimental Web Platform features**), actívalas y reinicia Chrome. Es una función que Chrome ha ido activando por defecto, pero puede depender de la versión de tu móvil.
+- Si borras los datos de Chrome o los permisos del sitio, hay que volver a elegir la bici una vez.
+
 ## Totales: sesión, hoy y total
 
 La bici solo envía la distancia de su sesión actual (se reinicia cuando ella quiere) y no envía calorías. Por eso la app guarda los totales en el móvil y los va sumando entre sesiones:
