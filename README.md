@@ -41,7 +41,8 @@ La primera vez, pulsa **Conectar bici** y elige tu bici a mano. Chrome recuerda 
 
 - Si pasados unos 60 segundos no encuentra la bici, lo avisa en la barra de estado y sigue buscando. Pulsa **Conectar bici** para elegirla a mano.
 - La bici solo admite un móvil a la vez. Si otro móvil (o la app de Sportstech) está conectado, la bici no se anuncia a nadie: hay que desconectarla de ese otro aparato.
-- Si no se conecta sola ni siquiera después de elegirla a mano, escribe `chrome://flags` en Chrome, busca **Web Bluetooth new permissions backend** (y, si hace falta, **Experimental Web Platform features**), actívalas y reinicia Chrome. Es una función que Chrome ha ido activando por defecto, pero puede depender de la versión de tu móvil.
+- **Hay que activar dos flags en Chrome** (según la documentación que he encontrado, están ocultos por defecto; si tu versión ya los trae activos, no hará falta). Escribe `chrome://flags` en la barra de direcciones de Chrome, busca y pon en **Enabled**: **Use the new permissions backend for Web Bluetooth** (`#enable-web-bluetooth-new-permissions-backend`) y **Experimental Web Platform features** (`#enable-experimental-web-platform-features`). Pulsa **Relaunch** y, después, elige la bici a mano una vez más: el permiso que diste antes de activar los flags no se guarda.
+- Si los flags no están activos, la app lo avisa en la barra de estado y solo se podrá conectar con el botón **Conectar bici** cada vez que abras la app.
 - Si borras los datos de Chrome o los permisos del sitio, hay que volver a elegir la bici una vez.
 
 ## Totales: sesión, hoy y total

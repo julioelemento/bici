@@ -191,14 +191,18 @@ function render(r) {
   showLive(r);
   let dd = 0, dt = 0, dk = 0;
   if (r.distance !== undefined) dd = bikeDelta('dist', r.distance);
-  if (r.time !== undefined) dt = bikeDelta('time', r.time);
+  // Segundos desde el paquete anterior (con tope, por si hubo un corte).
+  const now = performance.now();
+  const gap = lastTick === null ? 0 : Math.min((now - lastTick) / 1000, 3);
+  lastTick = now;
+  // El tiempo solo avanza mientras pedaleas (la bici sigue contando su reloj aunque pares).
+  const moving = (r.cadence || 0) > 0 || (r.speed || 0) > 0 || (r.power || 0) > 0;
+  if (moving) dt = gap;
   if (r.energy !== undefined) {
     dk = bikeDelta('energy', r.energy);                 // calorías de la bici, si las envía
   } else if (r.power !== undefined) {
     // Estimación: trabajo en kJ ≈ kcal consumidas (~24 % de rendimiento del cuerpo).
-    const now = performance.now();
-    if (lastTick !== null) dk = Math.max(0, r.power) * Math.min((now - lastTick) / 1000, 5) / 1000;
-    lastTick = now;
+    dk = Math.max(0, r.power) * gap / 1000;
   }
   store.last.ts = Date.now();
   firstPacket = false;
@@ -330,6 +334,10 @@ async function autoConnect() {
   if (autoRunning || (device && device.gatt.connected)) return;
   autoRunning = true; autoStopped = false;
   try {
+    if (!navigator.bluetooth || typeof navigator.bluetooth.getDevices !== 'function') {
+      setStatus('Tu Chrome no puede reconectar solo: activa los dos «flags» que explica el README y reinicia Chrome. De momento, pulsa «Conectar bici».', 'err');
+      return;
+    }
     const dev = await savedBike();
     if (!dev) { setStatus('Pulsa «Conectar bici» y elige tu bici (solo la primera vez).'); return; }
     device = dev; hookBike(dev); wantConnected = true;
