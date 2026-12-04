@@ -54,12 +54,13 @@
     font-size: clamp(34px, 11vmin, 90px);
   }
   .cell .num small { font-size: .38em; color: var(--muted); font-weight: 500; margin-left: .15em; }
+  #dash .cell:last-child { grid-column: span 2; }
   #c-speed { background: var(--graphite); border-left: 8px solid var(--red); }
   #c-speed .num { font-weight: 700; font-size: clamp(90px, 38vmin, 360px); letter-spacing: -.02em; }
   #c-speed .num small { font-size: .16em; }
 
   /* ---- Barra inferior ---- */
-  #bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--graphite); border-top: 1px solid var(--line); }
+  #bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; background: var(--graphite); border-top: 1px solid var(--line); }
   #status { flex: 1; color: var(--muted); font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #status.ok { color: var(--ok); } #status.err { color: var(--err); }
   button {
@@ -68,6 +69,7 @@
   }
   button.ghost { background: transparent; color: var(--bone); border: 1px solid var(--line); }
   button:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
+  @media (max-width: 760px) { button { padding: 9px 10px; font-size: 14px; } #bar { gap: 6px; } #status { flex: 1 1 100%; } }
   body.immersive #bar { display: none; }
   body.immersive #app { grid-template-rows: 1fr; }
 </style>
@@ -76,17 +78,17 @@
 <div id="app">
   <main id="dash" aria-live="off">
     <div class="cell" id="c-speed"><div class="label">Velocidad</div><div class="num condensed"><span id="speed">0.0</span><small>km/h</small></div></div>
-    <div class="cell"><div class="label">Distancia</div><div class="num condensed"><span id="distance">0.00</span><small>km</small></div></div>
-    <div class="cell"><div class="label">Calorías</div><div class="num condensed"><span id="kcal">0</span><small>kcal</small></div></div>
-    <div class="cell"><div class="label">Tiempo</div><div class="num condensed"><span id="time">00:00</span></div></div>
+    <div class="cell"><div class="label" id="l-dist">Distancia</div><div class="num condensed"><span id="distance">0.00</span><small>km</small></div></div>
+    <div class="cell"><div class="label" id="l-kcal">Calorías</div><div class="num condensed"><span id="kcal">0</span><small>kcal</small></div></div>
+    <div class="cell"><div class="label" id="l-time">Tiempo</div><div class="num condensed"><span id="time">00:00</span></div></div>
     <div class="cell"><div class="label">Potencia</div><div class="num condensed"><span id="power">0</span><small>W</small></div></div>
     <div class="cell"><div class="label">Cadencia</div><div class="num condensed"><span id="cadence">0</span><small>rpm</small></div></div>
-    <div class="cell"><div class="label">Pulso</div><div class="num condensed"><span id="hr">–</span><small>bpm</small></div></div>
   </main>
 
   <footer id="bar">
     <div id="status">Pulsa «Conectar bici» y empieza a pedalear.</div>
     <button id="connect">Conectar bici</button>
+    <button id="scopebtn" class="ghost">Ver: Hoy</button>
     <button id="reset" class="ghost">Reiniciar</button>
     <button id="full" class="ghost">Pantalla completa</button>
     <button id="demo" class="ghost">Demo</button>
@@ -122,9 +124,34 @@ function parseIndoorBike(dv) {
   return r;
 }
 
-/* ===== Estado de la sesión y pantalla ===== */
-let base = { distance: null, time: null };
-let kcalEst = 0, lastTick = null;
+/* ===== Totales guardados en el móvil ===== */
+const KEY = 'bici-display-v1';
+let store = { days: {}, total: { d: 0, k: 0, t: 0 }, last: {}, scope: 'hoy' };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.total && s.days) store = Object.assign(store, s); } catch (e) {}
+let sess = { d: 0, k: 0, t: 0 };           // d = metros, k = kcal, t = segundos
+let scope = ['sesion', 'hoy', 'total'].includes(store.scope) ? store.scope : 'hoy';
+let lastTick = null, lastSaved = 0, firstPacket = true;
+
+const dayKey = () => { const n = new Date(), p = x => String(x).padStart(2, '0'); return `${n.getFullYear()}-${p(n.getMonth() + 1)}-${p(n.getDate())}`; };
+const today = () => store.days[dayKey()] || (store.days[dayKey()] = { d: 0, k: 0, t: 0 });
+function save(force) {
+  const now = Date.now();
+  if (!force && now - lastSaved < 2000) return;
+  lastSaved = now;
+  store.scope = scope;
+  try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
+}
+
+// Cuánto ha avanzado un contador de la bici desde la última lectura guardada.
+// Al abrir la app de nuevo se sigue la cuenta si el contador no ha bajado y han pasado menos de 30 min;
+// si la bici ha reiniciado su contador (valor menor), no se suma esa primera lectura.
+function bikeDelta(name, v) {
+  const L = store.last, prev = L[name];
+  let d = 0;
+  if (typeof prev === 'number' && v >= prev && (!firstPacket || Date.now() - (L.ts || 0) < 30 * 60 * 1000)) d = v - prev;
+  L[name] = v;
+  return d;
+}
 
 function fmtTime(s) {
   s = Math.max(0, Math.round(s));
@@ -132,40 +159,72 @@ function fmtTime(s) {
   return h ? `${h}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`;
 }
 
-function render(r) {
+const SCOPE_NAMES = { sesion: 'Sesión', hoy: 'Hoy', total: 'Total' };
+function show() {
+  const v = scope === 'sesion' ? sess : scope === 'hoy' ? today() : store.total;
+  const tag = scope === 'sesion' ? '' : ` (${scope})`;
+  $('distance').textContent = (v.d / 1000).toFixed(2);
+  $('kcal').textContent = Math.round(v.k);
+  $('time').textContent = fmtTime(v.t);
+  $('l-dist').textContent = 'Distancia' + tag;
+  $('l-kcal').textContent = 'Calorías' + tag;
+  $('l-time').textContent = 'Tiempo' + tag;
+  $('scopebtn').textContent = 'Ver: ' + SCOPE_NAMES[scope];
+}
+
+function add(dd, dt, dk, persist) {
+  sess.d += dd; sess.t += dt; sess.k += dk;
+  if (persist) {
+    for (const o of [today(), store.total]) { o.d += dd; o.t += dt; o.k += dk; }
+    save();
+  }
+  show();
+}
+
+function showLive(r) {
   if (r.speed !== undefined) $('speed').textContent = r.speed.toFixed(1);
   if (r.cadence !== undefined) $('cadence').textContent = Math.round(r.cadence);
   if (r.power !== undefined) $('power').textContent = Math.max(0, r.power);
-  $('hr').textContent = r.hr ? r.hr : '–';
-
-  if (r.distance !== undefined) {
-    if (base.distance === null) base.distance = r.distance;
-    $('distance').textContent = ((r.distance - base.distance) / 1000).toFixed(2);
-  }
-  if (r.time !== undefined) {
-    if (base.time === null) base.time = r.time;
-    $('time').textContent = fmtTime(r.time - base.time);
-  }
-
-  // Calorías: las de la bici si las envía; si no, estimación con la potencia
-  // (trabajo en kJ ≈ kcal consumidas, con ~24 % de rendimiento del cuerpo).
-  if (r.energy !== undefined) {
-    $('kcal').textContent = r.energy;
-  } else {
-    const now = performance.now();
-    if (lastTick !== null && r.power !== undefined) {
-      kcalEst += Math.max(0, r.power) * Math.min((now - lastTick) / 1000, 5) / 1000;
-    }
-    lastTick = now;
-    $('kcal').textContent = Math.round(kcalEst);
-  }
 }
 
-function resetSession() {
-  base = { distance: null, time: null }; kcalEst = 0; lastTick = null;
-  ['speed:0.0', 'distance:0.00', 'kcal:0', 'time:00:00', 'power:0', 'cadence:0', 'hr:–']
-    .forEach(p => { const [id, v] = p.split(':'); $(id).textContent = v; });
-  // El siguiente paquete de la bici fija el nuevo punto cero.
+function render(r) {
+  showLive(r);
+  let dd = 0, dt = 0, dk = 0;
+  if (r.distance !== undefined) dd = bikeDelta('dist', r.distance);
+  if (r.time !== undefined) dt = bikeDelta('time', r.time);
+  if (r.energy !== undefined) {
+    dk = bikeDelta('energy', r.energy);                 // calorías de la bici, si las envía
+  } else if (r.power !== undefined) {
+    // Estimación: trabajo en kJ ≈ kcal consumidas (~24 % de rendimiento del cuerpo).
+    const now = performance.now();
+    if (lastTick !== null) dk = Math.max(0, r.power) * Math.min((now - lastTick) / 1000, 5) / 1000;
+    lastTick = now;
+  }
+  store.last.ts = Date.now();
+  firstPacket = false;
+  add(dd, dt, dk, true);
+}
+
+function resetView() {
+  if (scope === 'sesion') {
+    sess = { d: 0, k: 0, t: 0 }; lastTick = null;
+    ['speed:0.0', 'power:0', 'cadence:0'].forEach(p => { const [id, v] = p.split(':'); $(id).textContent = v; });
+  } else if (confirm(scope === 'hoy' ? '¿Borrar los datos de hoy?' : '¿Borrar todos los totales guardados?')) {
+    if (scope === 'hoy') {
+      const t = today();
+      store.total.d = Math.max(0, store.total.d - t.d); store.total.k = Math.max(0, store.total.k - t.k); store.total.t = Math.max(0, store.total.t - t.t);
+      delete store.days[dayKey()];
+    } else {
+      store.total = { d: 0, k: 0, t: 0 }; store.days = {};
+    }
+    save(true);
+  }
+  show();
+}
+
+function cycleScope() {
+  scope = scope === 'sesion' ? 'hoy' : scope === 'hoy' ? 'total' : 'sesion';
+  save(true); show();
 }
 
 /* ===== Bluetooth ===== */
@@ -173,6 +232,7 @@ let device = null, wantConnected = false, reconnecting = false;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 async function openChannel() {
+  firstPacket = true; lastTick = null;
   const server = await device.gatt.connect();
   await wait(800);
   const service = await server.getPrimaryService(0x1826);
@@ -241,22 +301,30 @@ $('dash').addEventListener('click', () => { if (document.fullscreenElement) docu
 
 /* ===== Demo ===== */
 let demoTimer = null;
-function stopDemo() { if (demoTimer) { clearInterval(demoTimer); demoTimer = null; } }
+let demoPrevScope = null;
+function stopDemo() {
+  if (!demoTimer) return;
+  clearInterval(demoTimer); demoTimer = null;
+  scope = demoPrevScope || scope; sess = { d: 0, k: 0, t: 0 }; show();
+}
 function demo() {
   if (demoTimer) { stopDemo(); setStatus('Demo detenida.'); return; }
-  resetSession();
-  let t = 0, dist = 0;
+  demoPrevScope = scope; scope = 'sesion'; sess = { d: 0, k: 0, t: 0 }; show();
+  let t = 0;
   setStatus('Modo demo: datos inventados.', 'ok');
   demoTimer = setInterval(() => {
     t++;
     const cadence = 55 + 10 * Math.sin(t / 8), speed = cadence * 0.42;
-    dist += speed / 3.6;
-    render({ speed, cadence, power: Math.round(cadence * 1.6), distance: Math.round(dist), time: t });
+    const power = Math.round(cadence * 1.6);
+    showLive({ speed, cadence, power });
+    add(speed / 3.6, 1, power / 1000, false);   // la demo no se guarda en los totales
   }, 1000);
 }
 
 $('connect').addEventListener('click', connect);
-$('reset').addEventListener('click', resetSession);
+$('reset').addEventListener('click', resetView);
+$('scopebtn').addEventListener('click', cycleScope);
+show();
 $('full').addEventListener('click', toggleFull);
 $('demo').addEventListener('click', demo);
 

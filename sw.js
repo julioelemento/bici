@@ -1,5 +1,5 @@
 // Guarda la app en el móvil para que abra aunque no haya internet.
-const CACHE = 'bici-display-v1';
+const CACHE = 'bici-display-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

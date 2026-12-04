@@ -1,6 +1,6 @@
 # Bici display
 
-Convierte un móvil Android viejo en la pantalla de tu Sportstech DFX70: velocidad, distancia, calorías, tiempo, potencia, cadencia y pulso. El móvil se conecta directamente a la bici por Bluetooth, sin la app de Sportstech y sin el PC.
+Convierte un móvil Android viejo en la pantalla de tu Sportstech DFX70: velocidad, distancia, calorías, tiempo, potencia y cadencia. El móvil se conecta directamente a la bici por Bluetooth, sin la app de Sportstech y sin el PC.
 
 ## Archivos
 
@@ -34,6 +34,18 @@ La página es pública, pero solo contiene la app: no guarda ni envía datos tuy
 4. Pulsa **Pantalla completa**. Un toque sobre los datos muestra u oculta la barra de botones.
 
 Si la conexión se corta, la app intenta reconectar sola. **Reiniciar** pone a cero distancia, tiempo y calorías. **Demo** enseña la pantalla con datos inventados.
+
+## Totales: sesión, hoy y total
+
+La bici solo envía la distancia de su sesión actual (se reinicia cuando ella quiere) y no envía calorías. Por eso la app guarda los totales en el móvil y los va sumando entre sesiones:
+
+- **Sesión:** desde que abres la app (o pulsas Reiniciar).
+- **Hoy:** todo lo de hoy, aunque cierres y abras la app. Se pone a cero al cambiar de día.
+- **Total:** la suma de todos los días.
+
+El botón **Ver** cambia entre las tres vistas y la etiqueta indica cuál estás viendo. **Reiniciar** pone a cero la vista actual (en Hoy y Total pide confirmación). El modo Demo nunca se guarda.
+
+Los totales viven en Chrome de ese móvil: si borras los datos de Chrome o de la app, se pierden, y no se comparten con otros dispositivos. Si pedaleas con la app cerrada, esa distancia no se cuenta, salvo que la abras en menos de 30 minutos y la bici no haya reiniciado su contador.
 
 ## Notas
 
