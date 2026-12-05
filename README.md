@@ -48,9 +48,9 @@ La primera vez, pulsa **Conectar bici** y elige tu bici a mano. Chrome recuerda 
 ## Pantalla
 
 - **Izquierda:** velocidad. **Derecha:** distancia, calorías, tiempo (siempre de **hoy**), potencia y cadencia.
-- **Calorías:** el anillo se llena hasta 100 kcal y la app dice cuántas faltan. Al llegar a 100 aparece **¡Conseguido!** (con una vibración) y sigue contando hacia 200, 300… en bloques de 100. Debajo queda marcado el último bloque conseguido.
+- **Calorías:** el anillo se llena hasta 30 kcal y la app dice cuántas faltan. Al llegar a 30 aparece **¡Conseguido!** (con una vibración) y sigue contando hacia 60, 90… en bloques de 30. Debajo queda marcado el último bloque conseguido.
 - **Resumen que rota:** esta semana, este mes, total acumulado y mejor día. Cambia solo cada 5 s; un toque lo pasa a mano.
-- **Semana:** L M X J V S D. Check verde = objetivo de 100 kcal cumplido (con 200 o más se muestra el número de bloques); arco = parcial.
+- **Semana:** L M X J V S D. Check verde = objetivo de 30 kcal cumplido (con 60 o más se muestra el número de bloques); arco = parcial.
 - **Botón de la bici (abajo a la izquierda):** gris = sin conectar, ámbar = buscando/conectando, verde = conectada, rojo = desconectada o no la encuentra. Los avisos desaparecen solos al conectar.
 - **⋯ Más:** elegir la bici a mano, desconectar, datos de prueba, borrar hoy, borrar todo.
 
@@ -60,7 +60,7 @@ La bici solo envía la distancia de su sesión actual y no envía calorías, as�
 
 ## Notas
 
-- **Calorías:** la bici no las envía en este paquete. Se estiman con la potencia (aprox. 1 kcal por cada kJ de trabajo), así que pueden diferir algo de las de la pantalla de la bici.
+- **Calorías:** la bici no las envía en este paquete, así que se calculan igual que ella: unos 0,031 kcal por paso (los pasos salen de la cadencia), solo mientras pedaleas. A 55 pasos por minuto son unas 100 kcal por hora. Es una estimación para pedalear sentado. La rueda de dificultad no se transmite por Bluetooth y no influye en los números.
 - **Pantalla siempre encendida:** la app pide al móvil que no se apague mientras está conectada.
 - **Actualizar la app:** sube el archivo nuevo a GitHub con el mismo nombre. El móvil lo coge la siguiente vez que abra la app con internet.
 - **iPhone:** Safari no admite Web Bluetooth. Haría falta otro navegador compatible (por ejemplo Bluefy).

@@ -71,7 +71,7 @@
   #sum-dots { display: flex; gap: 5px; flex: none; }
   #sum-dots i { width: 8px; height: 8px; border-radius: 50%; background: #4a5058; }
   #sum-dots i.on { background: var(--bone); }
-  #sum-vals { display: flex; min-width: 0; gap: clamp(8px, 3.4vmin, 16px); }
+  #sum-vals { display: flex; min-width: 0; overflow: hidden; gap: clamp(8px, 3.4vmin, 16px); }
   #sum-vals b { display: block; font-weight: 600; line-height: 1; font-size: clamp(18px, 7.4vmin, 36px); }
   #sum-vals span { font-size: clamp(10px, 3vmin, 13px); color: var(--muted); }
 
@@ -148,13 +148,13 @@
           <circle cx="50" cy="50" r="42" fill="none" stroke="#3d4249" stroke-width="10"/>
           <circle id="ring-arc" cx="50" cy="50" r="42" fill="none" stroke="#ebe8e2" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 263.9" transform="rotate(-90 50 50)"/>
           <text id="ring-num" x="50" y="56" text-anchor="middle" font-family="'Barlow Condensed','Roboto Condensed','sans-serif-condensed','Arial Narrow',sans-serif" font-size="34" font-weight="600" fill="#ebe8e2">0</text>
-          <text id="ring-of" x="50" y="73" text-anchor="middle" font-family="system-ui,Roboto,sans-serif" font-size="12" fill="#9aa0a6">de 100</text>
+          <text id="ring-of" x="50" y="73" text-anchor="middle" font-family="system-ui,Roboto,sans-serif" font-size="12" fill="#9aa0a6">de 30</text>
         </svg>
         <div id="kcal-text">
           <div class="label">Calorías (hoy)</div>
-          <div id="kcal-main" class="c">Faltan 100 kcal</div>
-          <div id="kcal-sub">para llegar a 100</div>
-          <div id="kcal-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7fd18b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="kcal-badge-text">100 conseguido</span></div>
+          <div id="kcal-main" class="c">Faltan 30 kcal</div>
+          <div id="kcal-sub">para llegar a 30</div>
+          <div id="kcal-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7fd18b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="kcal-badge-text">30 conseguido</span></div>
         </div>
       </div>
 
@@ -191,12 +191,14 @@
     <button class="btn danger" id="m-today">Borrar los datos de hoy</button>
     <button class="btn danger" id="m-all">Borrar todos los datos</button>
     <button class="btn close" id="m-close">Cerrar</button>
+    <div style="text-align:center;font-size:12px;color:var(--muted)">Versión 16</div>
   </div>
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
-const BLOCK = 100;                       // objetivo diario en bloques de 100 kcal
+const KCAL_PER_STEP = 0.031;            // calorías por paso, medidas en la propia bici
+const BLOCK = 30;                        // objetivo diario: bloques de 30 kcal
 const DAY_LONG = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const DAY_SHORT = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const WEEK_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
@@ -281,7 +283,7 @@ function timeParts(s) {                                  // para el resumen: «9
 const fmtKm = m => { const km = m / 1000; return km >= 100 ? km.toFixed(1) : km.toFixed(2); };
 const fmtInt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
-/* ===== Calorías de hoy: anillo, cuánto falta y bloques de 100 ===== */
+/* ===== Calorías de hoy: anillo, cuánto falta y bloques de 30 ===== */
 let celebrateUntil = 0, lastBlock = Math.floor(readDay(dayKey()).k / BLOCK), lastBlockDay = dayKey();
 
 function checkBlock() {
@@ -378,6 +380,21 @@ function renderSummary() {
   $('sum-b').textContent = fmtInt(p.k); $('sum-bu').textContent = 'kcal';
   $('sum-c').textContent = tp.v;        $('sum-cu').textContent = tp.u;
   [...$('sum-dots').children].forEach((el, i) => el.className = i === page ? 'on' : '');
+  fitSummary();
+}
+// Si los tres valores no caben en la celda, se reduce la letra hasta que quepan.
+function fitSummary() {
+  const box = $('sum-vals');
+  if (!box.querySelectorAll) return;
+  const bs = [...box.querySelectorAll('b')];
+  bs.forEach(b => { b.style.fontSize = ''; });
+  const base = parseFloat((getComputedStyle(bs[0]).fontSize) || '0');
+  if (!base) return;
+  let size = base;
+  while (size > 10 && (box.scrollWidth > box.clientWidth + 1 || bs.some(b => b.scrollWidth > b.clientWidth + 1))) {
+    size -= 1;
+    bs.forEach(b => { b.style.fontSize = size + 'px'; });
+  }
 }
 function nextPage(byHand) {
   page = (page + 1) % PAGES;
@@ -423,9 +440,9 @@ function render(r) {
   if (moving) dt = gap;
   if (r.energy !== undefined) {
     dk = bikeDelta('energy', r.energy);                 // calorías de la bici, si las envía
-  } else if (r.power !== undefined) {
-    // Estimación: trabajo en kJ ≈ kcal consumidas (~24 % de rendimiento del cuerpo).
-    dk = Math.max(0, r.power) * gap / 1000;
+  } else if (r.cadence !== undefined && moving) {
+    // Como la bici: ~0,031 kcal por paso (pasos = cadencia × tiempo). Pedaleo sentado, nivel de rueda no cuenta.
+    dk = r.cadence * gap / 60 * KCAL_PER_STEP;
   }
   store.last.ts = Date.now();
   firstPacket = false;
