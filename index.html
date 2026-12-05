@@ -52,18 +52,6 @@
   .cell .label { font-size: clamp(12px, 3.8vmin, 17px); color: var(--muted); }
   .cell .num { font-weight: 600; line-height: 1.05; font-size: clamp(26px, 11.3vmin, 70px); }
   .cell .num small { font-size: .4em; font-weight: 500; color: var(--muted); margin-left: 4px; }
-  @media (orientation: portrait) {
-    #main { flex-direction: column; }
-    #c-speed { flex: 0 0 30%; }
-    #c-kcal { gap: 8px; padding: 0 8px; }
-    #ring { width: 17vmin; height: 17vmin; }
-    #sum-vals { gap: 6px; }
-    #sum-vals b { font-size: 4.6vmin; }
-    #sum-vals span { font-size: 2.8vmin; }
-    #sum-head { gap: 4px; }
-    #kcal-main { font-size: 4.8vmin; }
-    #c-speed .num { font-size: 30vmin; }
-  }
 
   /* Calorías: anillo y cuánto falta */
   #c-kcal { flex-direction: row; align-items: center; gap: clamp(8px, 3vmin, 14px); transition: background .3s; }
@@ -128,6 +116,19 @@
   #menu .btn { width: 100%; justify-content: flex-start; height: 52px; background: #2b2f34; }
   #menu .btn.danger { color: var(--err); }
   #menu .btn.close { justify-content: center; background: transparent; }
+  /* Vertical: va al final para ganar a las reglas normales */
+  @media (orientation: portrait) {
+    #main { flex-direction: column; }
+    #c-speed { flex: 0 0 30%; }
+    #c-kcal { gap: 8px; padding: 0 8px; }
+    #ring { width: 17vmin; height: 17vmin; }
+    #kcal-main { font-size: 4.8vmin; }
+    #sum-head { gap: 4px; }
+    #sum-vals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+    #sum-vals b { font-size: 4.4vmin; white-space: nowrap; }
+    #sum-vals span { font-size: 2.8vmin; }
+    #c-speed .num { font-size: 30vmin; }
+  }
 </style>
 </head>
 <body>
