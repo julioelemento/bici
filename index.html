@@ -15,9 +15,10 @@
     --panel: #212428;
     --line: #34383e;
     --bone: #ebe8e2;
-    --muted: #8d9299;
+    --muted: #9aa0a6;
     --red: #e0432d;
     --ok: #7fd18b;
+    --amber: #f0b429;
     --err: #ff8c7a;
     color-scheme: dark;
   }
@@ -25,118 +26,170 @@
   html, body { height: 100%; margin: 0; background: var(--graphite); color: var(--bone); }
   body {
     font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-    -webkit-user-select: none; user-select: none;
-    overflow: hidden;
+    -webkit-user-select: none; user-select: none; overflow: hidden;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
-  .condensed { font-family: 'Barlow Condensed', 'Roboto Condensed', 'sans-serif-condensed', 'Arial Narrow', sans-serif; }
+  .c { font-family: 'Barlow Condensed', 'Roboto Condensed', 'sans-serif-condensed', 'Arial Narrow', sans-serif; font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
 
-  #app { height: 100%; display: grid; grid-template-rows: 1fr auto; }
+  #app { position: relative; height: 100%; display: flex; flex-direction: column; }
 
-  /* ---- Pantalla de datos ---- */
-  #dash { display: grid; gap: 1px; background: var(--line); min-height: 0; }
-  @media (orientation: landscape) {
-    #dash { grid-template-columns: 1.35fr 1fr 1fr; grid-template-rows: 1fr 1fr 1fr; }
-    #c-speed { grid-row: 1 / 4; }
+  /* ---- Datos ---- */
+  #main { flex: 1; min-height: 0; display: flex; }
+  #c-speed {
+    flex: 0 0 38%; min-width: 0; display: flex; flex-direction: column; justify-content: center;
+    padding-left: clamp(12px, 5vmin, 28px); border-left: 8px solid var(--red);
   }
+  #c-speed .label { font-size: clamp(14px, 4.6vmin, 20px); color: var(--muted); }
+  #c-speed .num { font-weight: 700; line-height: 1; letter-spacing: -.02em; font-size: clamp(80px, 38vmin, 340px); }
+  #c-speed .unit { font-size: clamp(16px, 5.6vmin, 26px); color: var(--muted); }
+  #grid {
+    flex: 1; min-width: 0; display: grid; gap: 1px; background: var(--line);
+    grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+  .cell { background: var(--panel); min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 clamp(10px, 4.6vmin, 22px); }
+  .cell .label { font-size: clamp(12px, 3.8vmin, 17px); color: var(--muted); }
+  .cell .num { font-weight: 600; line-height: 1.05; font-size: clamp(26px, 11.3vmin, 70px); }
+  .cell .num small { font-size: .4em; font-weight: 500; color: var(--muted); margin-left: 4px; }
   @media (orientation: portrait) {
-    #dash { grid-template-columns: 1fr 1fr; grid-template-rows: 1.5fr 1fr 1fr 1fr; }
-    #c-speed { grid-column: 1 / 3; }
+    #main { flex-direction: column; }
+    #c-speed { flex: 0 0 30%; }
   }
-  .cell {
-    background: var(--panel); min-height: 0; min-width: 0;
-    display: flex; flex-direction: column; justify-content: center;
-    padding: 0 5vmin;
-  }
-  .cell .label { color: var(--muted); font-size: clamp(14px, 3.2vmin, 22px); }
-  .cell .num {
-    font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
-    font-size: clamp(34px, 11vmin, 90px);
-  }
-  .cell .num small { font-size: .38em; color: var(--muted); font-weight: 500; margin-left: .15em; }
-  #dash .cell:last-child { grid-column: span 2; }
-  #c-speed { background: var(--graphite); border-left: 8px solid var(--red); }
-  #c-speed .num { font-weight: 700; font-size: clamp(90px, 38vmin, 360px); letter-spacing: -.02em; }
-  #c-speed .num small { font-size: .16em; }
+
+  /* Calorías: anillo y cuánto falta */
+  #c-kcal { flex-direction: row; align-items: center; gap: clamp(8px, 3vmin, 14px); transition: background .3s; }
+  #c-kcal.celebrate { background: #1f3326; }
+  #ring { flex: none; width: clamp(60px, 21vmin, 100px); height: clamp(60px, 21vmin, 100px); }
+  #kcal-text { min-width: 0; display: flex; flex-direction: column; }
+  #kcal-main { font-weight: 600; line-height: 1.05; font-size: clamp(20px, 7vmin, 36px); white-space: nowrap; }
+  #c-kcal.celebrate #kcal-main { color: var(--ok); }
+  #kcal-sub { font-size: clamp(11px, 3.4vmin, 15px); color: var(--muted); }
+  #kcal-badge { display: none; align-items: center; gap: 4px; margin-top: 3px; font-size: clamp(11px, 3.4vmin, 15px); font-weight: 600; color: var(--ok); }
+  #kcal-badge.on { display: flex; }
+
+  /* Resumen que rota */
+  #summary { border: 0; text-align: left; gap: 4px; }
+  #sum-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  #sum-title { font-size: clamp(12px, 3.8vmin, 17px); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #sum-dots { display: flex; gap: 5px; flex: none; }
+  #sum-dots i { width: 8px; height: 8px; border-radius: 50%; background: #4a5058; }
+  #sum-dots i.on { background: var(--bone); }
+  #sum-vals { display: flex; gap: clamp(8px, 3.4vmin, 16px); }
+  #sum-vals b { display: block; font-weight: 600; line-height: 1; font-size: clamp(18px, 7.4vmin, 36px); }
+  #sum-vals span { font-size: clamp(10px, 3vmin, 13px); color: var(--muted); }
 
   /* ---- Barra inferior ---- */
-  #bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; background: var(--graphite); border-top: 1px solid var(--line); }
-  #status { flex: 1; color: var(--muted); font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #status.ok { color: var(--ok); } #status.err { color: var(--err); }
-  button {
-    font: inherit; font-size: 15px; font-weight: 500; color: #fff; background: var(--red);
-    border: 0; border-radius: 4px; padding: 10px 14px; cursor: pointer; touch-action: manipulation;
+  #bar { flex: none; height: 74px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-top: 1px solid var(--line); background: var(--graphite); }
+  .btn {
+    flex: none; height: 54px; display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: var(--panel); border: 1px solid #3d4249; border-radius: 8px; padding: 0 14px; font-size: 16px; font-weight: 600;
   }
-  button.ghost { background: transparent; color: var(--bone); border: 1px solid var(--line); }
-  button:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
-  @media (max-width: 760px) { button { padding: 9px 10px; font-size: 14px; } #bar { gap: 6px; } #status { flex: 1 1 100%; } }
-  body.viewer #connect, body.viewer #reset, body.viewer #demo { display: none; }
-  #share { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: grid; place-items: center; padding: 16px; z-index: 10; }
-  #share[hidden] { display: none; }
-  #share .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; width: min(100%, 460px); max-height: 100%; overflow: auto; padding: 18px; }
-  #share h2 { margin: 0 0 6px; font-size: 20px; }
-  #share h3 { margin: 18px 0 6px; font-size: 16px; }
-  #share p { margin: 4px 0 10px; color: var(--muted); font-size: 14px; line-height: 1.4; }
-  #share .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  #code { font-size: 28px; font-weight: 700; letter-spacing: .08em; color: var(--bone); }
-  #share input { font: inherit; font-size: 20px; letter-spacing: .08em; text-transform: uppercase; width: 11ch; padding: 8px 10px; background: var(--graphite); color: var(--bone); border: 1px solid var(--line); border-radius: 4px; user-select: text; -webkit-user-select: text; }
-  #share-msg { min-height: 1.3em; margin-top: 14px; font-size: 14px; color: var(--muted); }
-  #share-msg.ok { color: var(--ok); } #share-msg.err { color: var(--err); }
+  #bikebtn { width: 196px; justify-content: flex-start; text-align: left; }
+  #bdot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: #8d9299; }
+  #btext { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+  #btitle, #bsub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #bsub { font-size: 12px; font-weight: 500; color: var(--muted); }
+  #bsub:empty { display: none; }
+  .ibtn { width: 54px; padding: 0; }
+  #week { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; padding: 0 4px; }
+  .wd { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .wd span { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .wd span.today { font-weight: 700; color: var(--bone); }
+  @media (max-width: 600px) {
+    #bar { height: auto; flex-wrap: wrap; padding: 8px 10px; gap: 8px; }
+    #bikebtn { flex: 1; width: auto; }
+    #week { order: 5; flex: 1 1 100%; }
+  }
   body.immersive #bar { display: none; }
-  body.immersive #app { grid-template-rows: 1fr; }
+
+  /* ---- Aviso breve ---- */
+  #toast {
+    position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 5;
+    max-width: min(92%, 560px); padding: 10px 16px; border-radius: 8px; font-size: 15px; line-height: 1.35;
+    background: var(--panel); border: 1px solid #3d4249; box-shadow: 0 4px 16px rgba(0,0,0,.5);
+  }
+  #toast[hidden] { display: none; }
+  #toast.err { border-color: var(--err); color: var(--err); }
+
+  /* ---- Menú «Más» ---- */
+  #menu { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.7); display: grid; place-items: center; padding: 12px; }
+  #menu[hidden] { display: none; }
+  #menu .card { width: min(100%, 420px); max-height: 100%; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  #menu .btn { width: 100%; justify-content: flex-start; height: 52px; background: #2b2f34; }
+  #menu .btn.danger { color: var(--err); }
+  #menu .btn.close { justify-content: center; background: transparent; }
 </style>
 </head>
 <body>
 <div id="app">
-  <main id="dash" aria-live="off">
-    <div class="cell" id="c-speed"><div class="label">Velocidad</div><div class="num condensed"><span id="speed">0.0</span><small>km/h</small></div></div>
-    <div class="cell"><div class="label" id="l-dist">Distancia</div><div class="num condensed"><span id="distance">0.00</span><small>km</small></div></div>
-    <div class="cell"><div class="label" id="l-kcal">Calorías</div><div class="num condensed"><span id="kcal">0</span><small>kcal</small></div></div>
-    <div class="cell"><div class="label" id="l-time">Tiempo</div><div class="num condensed"><span id="time">00:00</span></div></div>
-    <div class="cell"><div class="label">Potencia</div><div class="num condensed"><span id="power">0</span><small>W</small></div></div>
-    <div class="cell"><div class="label">Cadencia</div><div class="num condensed"><span id="cadence">0</span><small>rpm</small></div></div>
+  <main id="main">
+    <section id="c-speed" aria-label="Velocidad">
+      <div class="label">Velocidad</div>
+      <div class="num c"><span id="speed">0.0</span></div>
+      <div class="unit">km/h</div>
+    </section>
+
+    <div id="grid">
+      <div class="cell"><div class="label">Distancia (hoy)</div><div class="num c"><span id="distance">0.00</span><small>km</small></div></div>
+
+      <div class="cell" id="c-kcal">
+        <svg id="ring" viewBox="0 0 100 100" role="img" aria-label="Calorías de hoy">
+          <circle cx="50" cy="50" r="42" fill="none" stroke="#3d4249" stroke-width="10"/>
+          <circle id="ring-arc" cx="50" cy="50" r="42" fill="none" stroke="#ebe8e2" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 263.9" transform="rotate(-90 50 50)"/>
+          <text id="ring-num" x="50" y="56" text-anchor="middle" font-family="'Barlow Condensed','Roboto Condensed','sans-serif-condensed','Arial Narrow',sans-serif" font-size="34" font-weight="600" fill="#ebe8e2">0</text>
+          <text id="ring-of" x="50" y="73" text-anchor="middle" font-family="system-ui,Roboto,sans-serif" font-size="12" fill="#9aa0a6">de 100</text>
+        </svg>
+        <div id="kcal-text">
+          <div class="label">Calorías (hoy)</div>
+          <div id="kcal-main" class="c">Faltan 100 kcal</div>
+          <div id="kcal-sub">para llegar a 100</div>
+          <div id="kcal-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7fd18b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="kcal-badge-text">100 conseguido</span></div>
+        </div>
+      </div>
+
+      <div class="cell"><div class="label">Tiempo (hoy)</div><div class="num c"><span id="time">00:00</span></div></div>
+      <div class="cell"><div class="label">Potencia</div><div class="num c"><span id="power">0</span><small>W</small></div></div>
+      <div class="cell"><div class="label">Cadencia</div><div class="num c"><span id="cadence">0</span><small>rpm</small></div></div>
+
+      <button class="cell" id="summary" aria-label="Cambiar el resumen">
+        <div id="sum-head"><span id="sum-title">Esta semana</span><span id="sum-dots"></span></div>
+        <div id="sum-vals" class="c">
+          <div><b id="sum-a">0</b><span id="sum-au">km</span></div>
+          <div><b id="sum-b">0</b><span id="sum-bu">kcal</span></div>
+          <div><b id="sum-c">0</b><span id="sum-cu">min</span></div>
+        </div>
+      </button>
+    </div>
   </main>
 
+  <div id="toast" role="status" hidden></div>
+
   <footer id="bar">
-    <div id="status">Pulsa «Conectar bici» y empieza a pedalear.</div>
-    <button id="connect">Conectar bici</button>
-    <button id="sharebtn" class="ghost">Compartir</button>
-    <button id="scopebtn" class="ghost">Ver: Hoy</button>
-    <button id="reset" class="ghost">Reiniciar</button>
-    <button id="full" class="ghost">Pantalla completa</button>
-    <button id="demo" class="ghost">Demo</button>
+    <button id="bikebtn" class="btn"><span id="bdot"></span><span id="btext"><span id="btitle">Conectar bici</span><span id="bsub"></span></span></button>
+    <div id="week" role="img" aria-label="Semana"></div>
+    <button id="full" class="btn ibtn" aria-label="Pantalla completa"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ebe8e2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="more" class="btn ibtn" aria-label="Más opciones"><svg width="24" height="24" viewBox="0 0 24 24" fill="#ebe8e2" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
   </footer>
 </div>
 
-<div id="share" hidden>
-  <div class="card" role="dialog" aria-label="Compartir con otro aparato">
-    <h2>Compartir con otro aparato</h2>
-    <p>El móvil conectado a la bici envía los datos por internet y el otro aparato (por ejemplo, tu PC) solo los muestra. El PC no necesita Bluetooth.</p>
-
-    <h3>Este aparato está conectado a la bici</h3>
-    <p>En el otro aparato, abre esta misma página y escribe este código:</p>
-    <div class="row"><span id="code" class="condensed">----</span></div>
-    <div class="row" style="margin-top:8px">
-      <button id="host-go">Empezar a compartir</button>
-      <button id="host-stop" class="ghost" hidden>Dejar de compartir</button>
-    </div>
-
-    <h3>Este aparato solo muestra los datos</h3>
-    <div class="row">
-      <input id="code-in" placeholder="Código" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9">
-      <button id="view-go">Ver datos</button>
-      <button id="view-stop" class="ghost" hidden>Dejar de ver</button>
-    </div>
-
-    <div id="share-msg"></div>
-    <div class="row" style="margin-top:14px"><button id="share-close" class="ghost">Cerrar</button></div>
+<div id="menu" hidden>
+  <div class="card" role="dialog" aria-label="Más opciones">
+    <button class="btn" id="m-pick">Elegir la bici a mano</button>
+    <button class="btn" id="m-off">Desconectar la bici</button>
+    <button class="btn" id="m-demo">Ver datos de prueba</button>
+    <button class="btn danger" id="m-today">Borrar los datos de hoy</button>
+    <button class="btn danger" id="m-all">Borrar todos los datos</button>
+    <button class="btn close" id="m-close">Cerrar</button>
   </div>
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
-const statusEl = $('status');
-const setStatus = (msg, cls = '') => { statusEl.textContent = msg; statusEl.className = cls; };
+const BLOCK = 100;                       // objetivo diario en bloques de 100 kcal
+const DAY_LONG = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const DAY_SHORT = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const WEEK_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
 /* ===== Paquete FTMS «Indoor Bike Data» (0x2AD2) ===== */
 function parseIndoorBike(dv) {
@@ -156,28 +209,40 @@ function parseIndoorBike(dv) {
   if (flags & 0x0100) {                                                        // energía (kcal)
     const e = dv.getUint16(o, true); if (e !== 0xFFFF) r.energy = e; o += 5;
   }
-  if (flags & 0x0200) { r.hr = dv.getUint8(o); o += 1; }                       // pulso
+  if (flags & 0x0200) o += 1;                                                  // pulso (no se usa)
   if (flags & 0x0400) o += 1;                                                  // MET
   if (flags & 0x0800) { r.time = dv.getUint16(o, true); o += 2; }              // s
   return r;
 }
 
-/* ===== Totales guardados en el móvil ===== */
+/* ===== Datos guardados en el móvil ===== */
 const KEY = 'bici-display-v1';
-let store = { days: {}, total: { d: 0, k: 0, t: 0 }, last: {}, scope: 'hoy' };
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.total && s.days) store = Object.assign(store, s); } catch (e) {}
-let sess = { d: 0, k: 0, t: 0 };           // d = metros, k = kcal, t = segundos
-let scope = ['sesion', 'hoy', 'total'].includes(store.scope) ? store.scope : 'hoy';
-let lastTick = null, lastSaved = 0, firstPacket = true;
-let live = { speed: 0, cadence: 0, power: 0 }, remote = null, viewing = false, hosting = false, lastSend = 0;
+let store = { days: {}, total: { d: 0, k: 0, t: 0 }, last: {} };    // d = metros, k = kcal, t = segundos
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s && s.total && s.days) store = { days: s.days, total: s.total, last: s.last || {} };
+} catch (e) {}
+let lastTick = null, lastSaved = 0, firstPacket = true, demoExtra = null;
 
-const dayKey = () => { const n = new Date(), p = x => String(x).padStart(2, '0'); return `${n.getFullYear()}-${p(n.getMonth() + 1)}-${p(n.getDate())}`; };
-const today = () => store.days[dayKey()] || (store.days[dayKey()] = { d: 0, k: 0, t: 0 });
+const pad2 = n => String(n).padStart(2, '0');
+const keyOf = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const dayKey = () => keyOf(new Date());
+const ZERO = () => ({ d: 0, k: 0, t: 0 });
+const readDay = key => store.days[key] || ZERO();
+const todayRec = () => store.days[dayKey()] || (store.days[dayKey()] = ZERO());
+function curToday() {                                    // hoy (más los datos de prueba, si están activos)
+  const t = readDay(dayKey());
+  return demoExtra ? { d: t.d + demoExtra.d, k: t.k + demoExtra.k, t: t.t + demoExtra.t } : t;
+}
+function allDays() {                                     // todos los días, con hoy al día
+  const all = Object.assign({}, store.days);
+  all[dayKey()] = curToday();
+  return all;
+}
 function save(force) {
   const now = Date.now();
   if (!force && now - lastSaved < 2000) return;
   lastSaved = now;
-  store.scope = scope;
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
 }
 
@@ -192,40 +257,147 @@ function bikeDelta(name, v) {
   return d;
 }
 
+/* ===== Formatos ===== */
 function fmtTime(s) {
   s = Math.max(0, Math.round(s));
-  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = n => String(n).padStart(2, '0');
-  return h ? `${h}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`;
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return h ? `${h}:${pad2(m)}:${pad2(x)}` : `${pad2(m)}:${pad2(x)}`;
 }
-
-const SCOPE_NAMES = { sesion: 'Sesión', hoy: 'Hoy', total: 'Total' };
-function show() {
-  const zero = { d: 0, k: 0, t: 0 };
-  const v = viewing ? ((remote && { sesion: remote.sess, hoy: remote.hoy, total: remote.total }[scope]) || zero)
-          : scope === 'sesion' ? sess : scope === 'hoy' ? today() : store.total;
-  const tag = scope === 'sesion' ? '' : ` (${scope})`;
-  $('distance').textContent = (v.d / 1000).toFixed(2);
-  $('kcal').textContent = Math.round(v.k);
-  $('time').textContent = fmtTime(v.t);
-  $('l-dist').textContent = 'Distancia' + tag;
-  $('l-kcal').textContent = 'Calorías' + tag;
-  $('l-time').textContent = 'Tiempo' + tag;
-  $('scopebtn').textContent = 'Ver: ' + SCOPE_NAMES[scope];
+function timeParts(s) {                                  // para el resumen: «9:41 horas» o «12:08 min»
+  s = Math.max(0, Math.round(s));
+  if (s < 3600) return { v: `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`, u: 'min' };
+  return { v: `${Math.floor(s / 3600)}:${pad2(Math.floor(s % 3600 / 60))}`, u: 'horas' };
 }
+const fmtKm = m => { const km = m / 1000; return km >= 100 ? km.toFixed(1) : km.toFixed(2); };
+const fmtInt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
-function add(dd, dt, dk, persist) {
-  sess.d += dd; sess.t += dt; sess.k += dk;
-  if (persist) {
-    for (const o of [today(), store.total]) { o.d += dd; o.t += dt; o.k += dk; }
-    save();
+/* ===== Calorías de hoy: anillo, cuánto falta y bloques de 100 ===== */
+let celebrateUntil = 0, lastBlock = Math.floor(readDay(dayKey()).k / BLOCK), lastBlockDay = dayKey();
+
+function checkBlock() {
+  if (dayKey() !== lastBlockDay) { lastBlockDay = dayKey(); lastBlock = 0; }
+  const b = Math.floor(readDay(dayKey()).k / BLOCK);
+  if (b > lastBlock) {                                   // ¡un bloque más conseguido!
+    lastBlock = b;
+    celebrateUntil = Date.now() + 8000;
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+    setTimeout(refresh, 8100);
   }
-  show();
 }
 
+function renderCalories(k) {
+  const done = Math.floor(k / BLOCK), next = (done + 1) * BLOCK, into = (k - done * BLOCK) / BLOCK;
+  const celebrating = Date.now() < celebrateUntil && done >= 1;
+  $('ring-arc').setAttribute('stroke-dasharray', `${(263.9 * into).toFixed(1)} 263.9`);
+  $('ring-arc').setAttribute('stroke', done >= 1 ? '#7fd18b' : '#ebe8e2');
+  $('ring-num').textContent = Math.floor(k);
+  $('ring-of').textContent = 'de ' + next;
+  $('c-kcal').classList.toggle('celebrate', celebrating);
+  if (celebrating) {
+    $('kcal-main').textContent = '¡Conseguido!';
+    $('kcal-sub').textContent = `${done * BLOCK} kcal hoy`;
+  } else {
+    $('kcal-main').textContent = `Faltan ${Math.ceil(next - k)} kcal`;
+    $('kcal-sub').textContent = `para llegar a ${next}`;
+  }
+  $('kcal-badge').classList.toggle('on', done >= 1 && !celebrating);
+  $('kcal-badge-text').textContent = `${done * BLOCK} conseguido`;
+}
+
+/* ===== Semana (lunes a domingo) con el objetivo ===== */
+function weekKeys() {
+  const n = new Date(), mon = new Date(n.getFullYear(), n.getMonth(), n.getDate() - (n.getDay() + 6) % 7);
+  return Array.from({ length: 7 }, (_, i) => keyOf(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
+}
+function dayRing(k, isToday, future) {
+  const open = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">';
+  if (future) return open + '<circle cx="15" cy="15" r="12" fill="none" stroke="#5a6068" stroke-width="2" stroke-dasharray="3 4"/></svg>';
+  const blocks = Math.floor(k / BLOCK);
+  if (blocks >= 1) {
+    const mark = blocks === 1
+      ? '<path d="M9 15.5l4 4 8-9" stroke="#17191c" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+      : `<text x="15" y="20.5" text-anchor="middle" font-size="15" font-weight="700" fill="#17191c" font-family="system-ui,Roboto,sans-serif">${blocks}</text>`;
+    return open + '<circle cx="15" cy="15" r="14" fill="#7fd18b"/>' + mark + '</svg>';
+  }
+  const arc = (75.4 * k / BLOCK).toFixed(1);
+  return open + '<circle cx="15" cy="15" r="12" fill="none" stroke="#3d4249" stroke-width="3"/>' +
+    `<circle cx="15" cy="15" r="12" fill="none" stroke="${isToday ? '#ebe8e2' : '#f0b429'}" stroke-width="3" stroke-dasharray="${arc} 75.4" stroke-linecap="round" transform="rotate(-90 15 15)"/></svg>`;
+}
+let lastWeekHtml = '';
+function renderWeek() {
+  const keys = weekKeys(), ti = (new Date().getDay() + 6) % 7, all = allDays();
+  let html = '', desc = [];
+  keys.forEach((key, i) => {
+    const k = i > ti ? 0 : (all[key] ? all[key].k : 0), isToday = i === ti;
+    html += `<div class="wd"><span class="${isToday ? 'today' : ''}">${WEEK_LETTERS[i]}</span>${dayRing(k, isToday, i > ti)}</div>`;
+    if (i <= ti) desc.push(`${DAY_LONG[(i + 1) % 7]} ${Math.round(k)}`);
+  });
+  if (html === lastWeekHtml) return;
+  lastWeekHtml = html;
+  $('week').innerHTML = html;
+  $('week').setAttribute('aria-label', `Semana, objetivo ${BLOCK} kilocalorías al día: ${desc.join(', ')}`);
+}
+
+/* ===== Resumen que rota: semana, mes, total y mejor día ===== */
+const PAGES = 4;
+let page = 0, pageTimer = null;
+function sumDays(all, pred) {
+  const s = ZERO();
+  for (const key in all) if (pred(key)) { s.d += all[key].d; s.k += all[key].k; s.t += all[key].t; }
+  return s;
+}
+function pageData(i) {
+  const all = allDays(), now = new Date();
+  if (i === 0) { const wk = new Set(weekKeys()); return { title: 'Esta semana', ...sumDays(all, k => wk.has(k)) }; }
+  if (i === 1) { const pre = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`; return { title: 'Este mes', ...sumDays(all, k => k.startsWith(pre)) }; }
+  if (i === 2) {
+    const t = { d: store.total.d, k: store.total.k, t: store.total.t };
+    if (demoExtra) { t.d += demoExtra.d; t.k += demoExtra.k; t.t += demoExtra.t; }
+    return { title: 'Total acumulado', ...t };
+  }
+  let best = null, bestKey = null;
+  for (const key in all) if (!best || all[key].k > best.k || (all[key].k === best.k && all[key].d > best.d)) { best = all[key]; bestKey = key; }
+  if (!best || best.k <= 0) return { title: 'Mejor día', ...ZERO() };
+  const [y, m, d] = bestKey.split('-').map(Number), dt = new Date(y, m - 1, d);
+  return { title: `Mejor día (${DAY_SHORT[dt.getDay()]} ${d})`, ...best };
+}
+function renderSummary() {
+  const p = pageData(page), tp = timeParts(p.t);
+  $('sum-title').textContent = p.title;
+  $('sum-a').textContent = fmtKm(p.d); $('sum-au').textContent = 'km';
+  $('sum-b').textContent = fmtInt(p.k); $('sum-bu').textContent = 'kcal';
+  $('sum-c').textContent = tp.v;        $('sum-cu').textContent = tp.u;
+  [...$('sum-dots').children].forEach((el, i) => el.className = i === page ? 'on' : '');
+}
+function nextPage(byHand) {
+  page = (page + 1) % PAGES;
+  renderSummary();
+  if (byHand) { clearInterval(pageTimer); pageTimer = setInterval(nextPage, 5000); }
+}
+
+/* ===== Pantalla ===== */
+function refresh() {
+  const t = curToday();
+  $('distance').textContent = (t.d / 1000).toFixed(2);
+  $('time').textContent = fmtTime(t.t);
+  renderCalories(t.k);
+  renderWeek();
+  renderSummary();
+}
 function showLive(r) {
-  if (r.speed !== undefined) { live.speed = r.speed; $('speed').textContent = r.speed.toFixed(1); }
-  if (r.cadence !== undefined) { live.cadence = r.cadence; $('cadence').textContent = Math.round(r.cadence); }
-  if (r.power !== undefined) { live.power = Math.max(0, r.power); $('power').textContent = Math.max(0, r.power); }
+  if (r.speed !== undefined) $('speed').textContent = r.speed.toFixed(1);
+  if (r.cadence !== undefined) $('cadence').textContent = Math.round(r.cadence);
+  if (r.power !== undefined) $('power').textContent = Math.max(0, r.power);
+}
+function clearLive() { $('speed').textContent = '0.0'; $('cadence').textContent = '0'; $('power').textContent = '0'; }
+
+function add(dd, dt, dk) {
+  const t = todayRec(), T = store.total;
+  t.d += dd; t.t += dt; t.k += dk;
+  T.d += dd; T.t += dt; T.k += dk;
+  checkBlock();
+  save();
+  refresh();
 }
 
 function render(r) {
@@ -247,35 +419,49 @@ function render(r) {
   }
   store.last.ts = Date.now();
   firstPacket = false;
-  add(dd, dt, dk, true);
-  if (hosting && Date.now() - lastSend >= 500) broadcast();
+  add(dd, dt, dk);
 }
 
-function resetView() {
-  if (scope === 'sesion') {
-    sess = { d: 0, k: 0, t: 0 }; lastTick = null;
-    ['speed:0.0', 'power:0', 'cadence:0'].forEach(p => { const [id, v] = p.split(':'); $(id).textContent = v; });
-  } else if (confirm(scope === 'hoy' ? '¿Borrar los datos de hoy?' : '¿Borrar todos los totales guardados?')) {
-    if (scope === 'hoy') {
-      const t = today();
-      store.total.d = Math.max(0, store.total.d - t.d); store.total.k = Math.max(0, store.total.k - t.k); store.total.t = Math.max(0, store.total.t - t.t);
-      delete store.days[dayKey()];
-    } else {
-      store.total = { d: 0, k: 0, t: 0 }; store.days = {};
-    }
-    save(true);
-  }
-  show();
+/* ===== Avisos breves y estado de la bici ===== */
+let toastTimer = null;
+function toast(msg, kind, ms) {
+  const t = $('toast');
+  t.textContent = msg; t.className = kind || ''; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, ms || 6000);
 }
+function clearToast() { clearTimeout(toastTimer); $('toast').hidden = true; }
 
-function cycleScope() {
-  scope = scope === 'sesion' ? 'hoy' : scope === 'hoy' ? 'total' : 'sesion';
-  save(true); show();
+const BIKE_STATES = {
+  idle:       { dot: '#8d9299', title: 'Conectar bici' },
+  searching:  { dot: '#f0b429', title: 'Buscando la bici…' },
+  connecting: { dot: '#f0b429', title: 'Conectando…' },
+  connected:  { dot: '#7fd18b', title: 'Bici conectada' },
+  lost:       { dot: '#e0432d', title: 'Bici desconectada' },
+  notfound:   { dot: '#e0432d', title: 'No encuentro la bici' },
+};
+let bikeState = 'idle';
+function setBike(state, sub) {
+  bikeState = state;
+  const s = BIKE_STATES[state];
+  $('bdot').style.background = s.dot;
+  $('btitle').textContent = s.title;
+  $('bsub').textContent = sub || '';
+  if (state === 'connected') clearToast();               // un aviso viejo no puede sobrevivir a una conexión buena
 }
 
 /* ===== Bluetooth ===== */
-let device = null, wantConnected = false, reconnecting = false;
+const BIKE_PREFIX = 'DFX70', AD_WAIT_MS = 20000;
+let device = null, wantConnected = false, reconnecting = false, manualOff = false;
+let autoAbort = null, autoRunning = false, autoStopped = false;
+const hooked = new WeakSet();
 const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function hookBike(dev) {
+  if (hooked.has(dev)) return;
+  hooked.add(dev);
+  dev.addEventListener('gattserverdisconnected', onDisconnected);
+}
 
 async function openChannel() {
   firstPacket = true; lastTick = null;
@@ -290,11 +476,11 @@ async function openChannel() {
 async function connectWithRetries(max) {
   for (let i = 1; i <= max && wantConnected; i++) {
     try {
-      setStatus(`Conectando… intento ${i}/${max} (pedalea)`);
+      setBike('connecting', `Intento ${i} de ${max}`);
       if (device.gatt.connected) device.gatt.disconnect();
       await wait(600);
       await openChannel();
-      setStatus('Conectado a ' + device.name, 'ok');
+      setBike('connected');
       keepAwake();
       return true;
     } catch (e) { await wait(1200); }
@@ -305,36 +491,11 @@ async function connectWithRetries(max) {
 async function onDisconnected() {
   if (!wantConnected || reconnecting) return;
   reconnecting = true;
-  setStatus('Conexión perdida. Reconectando…', 'err');
+  clearLive();
+  setBike('lost', 'Reconectando…');
   const ok = await connectWithRetries(8);
   reconnecting = false;
   if (!ok && wantConnected) autoConnect();
-}
-
-async function connect() {
-  if (!navigator.bluetooth) { setStatus('Este navegador no admite Web Bluetooth. Usa Chrome en Android.', 'err'); return; }
-  stopDemo();
-  stopAuto();
-  try {
-    setStatus('Buscando… pedalea para despertar la bici.');
-    device = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'DFX70' }], optionalServices: [0x1826] });
-    hookBike(device);
-    wantConnected = true;
-    const ok = await connectWithRetries(6);
-    if (!ok) setStatus('No se pudo conectar. Cierra la app de Sportstech, pedalea y reintenta.', 'err');
-  } catch (e) {
-    setStatus(e.name === 'NotFoundError' ? 'Búsqueda cancelada.' : 'Error: ' + e.message, 'err');
-  }
-}
-
-/* ===== Conexión automática (solo hay que elegir la bici a mano la primera vez) ===== */
-const BIKE_PREFIX = 'DFX70', AD_WAIT_MS = 20000;
-let autoAbort = null, autoRunning = false, autoStopped = false;
-const hooked = new WeakSet();
-function hookBike(dev) {
-  if (hooked.has(dev)) return;
-  hooked.add(dev);
-  dev.addEventListener('gattserverdisconnected', onDisconnected);
 }
 
 function stopAuto() {
@@ -372,182 +533,60 @@ function bikeAdvertised(dev, ms) {
   });
 }
 
+// Conexión automática: espera a que la bici se despierte y conecta sola.
 async function autoConnect() {
-  if (viewing) return;
-  if (autoRunning || (device && device.gatt.connected)) return;
+  if (autoRunning || manualOff || (device && device.gatt.connected)) return;
   autoRunning = true; autoStopped = false;
   try {
     if (!navigator.bluetooth || typeof navigator.bluetooth.getDevices !== 'function') {
-      setStatus('Tu Chrome no puede reconectar solo: activa los dos «flags» que explica el README y reinicia Chrome. De momento, pulsa «Conectar bici».', 'err');
+      setBike('idle', 'Toca para elegir la bici');
+      toast('Tu Chrome no puede reconectar solo: activa los dos «flags» que explica el README. Mientras tanto, pulsa «Conectar bici».', 'err', 12000);
       return;
     }
     const dev = await savedBike();
-    if (!dev) { setStatus('Pulsa «Conectar bici» y elige tu bici (solo la primera vez).'); return; }
+    if (!dev) { setBike('idle', 'Elígela (solo la primera vez)'); return; }
     device = dev; hookBike(dev); wantConnected = true;
-    setStatus('Esperando a la bici… pedalea para despertarla.');
+    setBike('searching', 'Pedalea para despertarla');
     let misses = 0;
     while (!autoStopped && wantConnected && !device.gatt.connected) {
       const seen = await bikeAdvertised(device, AD_WAIT_MS);
       if (autoStopped) break;
       if (seen === false) {
-        if (++misses >= 3) setStatus('No encuentro la bici. Si otro móvil la está usando, desconéctalo. Pedalea, o pulsa «Conectar bici» para elegirla a mano.', 'err');
+        if (++misses >= 3) setBike('notfound', '¿La usa otro móvil?');
         continue;
       }
       misses = 0;
       if (await connectWithRetries(4)) return;
-      if (seen === null) await wait(3000);     // sin anuncios: se sigue probando a conectar directamente
+      if (!autoStopped) setBike('searching', 'Pedalea para despertarla');
+      if (seen === null) await wait(3000);               // sin anuncios: se sigue probando a conectar directamente
     }
   } finally { autoRunning = false; }
 }
 
-/* ===== Compartir con otro aparato: el móvil envía, el PC muestra (WebRTC con PeerJS) ===== */
-const PEER_PREFIX = 'bicidisplay-', CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', RETRY_MS = 4000;
-const PEER_URLS = ['https://unpkg.com/peerjs@1.5.3/dist/peerjs.min.js', 'https://cdn.jsdelivr.net/npm/peerjs@1.5.3/dist/peerjs.min.js'];
-let peer = null, conns = [], viewConn = null, viewConnAt = 0, lastRemote = 0, shareTimer = null, retryTimer = null;
-
-const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-const fmtCode = c => c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : c;
-function makeCode() {
-  const a = new Uint8Array(8);
-  crypto.getRandomValues(a);
-  return Array.from(a, n => CODE_CHARS[n % CODE_CHARS.length]).join('');
-}
-
-// La librería solo se descarga cuando se usa «Compartir», para que la app normal no dependa de nadie.
-async function loadPeerJS() {
-  if (typeof Peer === 'function') return;
-  for (const url of PEER_URLS) {
-    try {
-      await new Promise((ok, fail) => {
-        const s = document.createElement('script');
-        s.src = url; s.onload = ok; s.onerror = () => fail(new Error('carga'));
-        document.head.appendChild(s);
-      });
-      if (typeof Peer === 'function') return;
-    } catch (e) {}
+// Elegir la bici a mano (primera vez, o si la automática no la encuentra).
+async function connect() {
+  if (!navigator.bluetooth) { toast('Este navegador no admite Bluetooth. Usa Chrome en Android.', 'err'); return; }
+  stopDemo(); stopAuto(); manualOff = false;
+  try {
+    setBike('searching', 'Elige tu bici en la lista');
+    device = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: BIKE_PREFIX }], optionalServices: [0x1826] });
+    hookBike(device);
+    wantConnected = true;
+    if (!(await connectWithRetries(6))) {
+      toast('No se pudo conectar. Cierra la app de Sportstech, pedalea y vuelve a intentarlo.', 'err');
+      autoConnect();
+    }
+  } catch (e) {
+    if (e.name === 'NotFoundError') toast('Búsqueda cancelada.', '', 3000);
+    else toast('Error: ' + e.message, 'err');
+    if (!(device && device.gatt.connected)) { setBike('idle'); autoConnect(); }
   }
-  throw new Error('No se pudo cargar PeerJS');
 }
 
-function shareMsg(text, cls = '') { const m = $('share-msg'); m.textContent = text; m.className = cls; }
-
-function updateShareUI() {
-  const n = conns.filter(c => c.open).length;
-  $('sharebtn').textContent = hosting ? `Compartiendo (${n})` : viewing ? 'Viendo el móvil' : 'Compartir';
-  $('code').textContent = fmtCode(store.pairCode || makeCodeOnce());
-  $('host-go').hidden = hosting || viewing; $('host-stop').hidden = !hosting;
-  $('view-go').hidden = viewing || hosting; $('view-stop').hidden = !viewing;
-  $('code-in').disabled = viewing || hosting;
-  document.body.classList.toggle('viewer', viewing);
-}
-function makeCodeOnce() { store.pairCode = makeCode(); save(true); return store.pairCode; }
-
-function closePeer() {
-  clearTimeout(retryTimer); clearInterval(shareTimer); shareTimer = null;
-  conns.forEach(c => { try { c.close(); } catch (e) {} });
-  conns = [];
-  try { if (viewConn) viewConn.close(); } catch (e) {}
-  viewConn = null;
-  if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
-}
-
-/* --- Aparato conectado a la bici: envía --- */
-function snapshot() {
-  return { v: 1, live, bike: !!(device && device.gatt && device.gatt.connected), sess, hoy: today(), total: store.total, ts: Date.now() };
-}
-function broadcast() {
-  lastSend = Date.now();
-  const s = snapshot();
-  conns.forEach(c => { if (c.open) { try { c.send(s); } catch (e) {} } });
-}
-
-async function startHost() {
-  if (!store.pairCode) makeCodeOnce();
-  closePeer(); viewing = false; hosting = true; store.share = 'host'; save(true); updateShareUI();
-  shareMsg('Conectando con el servicio…');
-  try { await loadPeerJS(); } catch (e) { shareMsg('No se pudo cargar la conexión con el otro aparato. ¿Hay internet?', 'err'); return; }
-  if (!hosting) return;
-  const p = peer = new Peer(PEER_PREFIX + store.pairCode);
-  p.on('open', () => shareMsg('Listo. En el otro aparato, abre esta página y escribe el código.', 'ok'));
-  p.on('connection', c => {
-    c.on('open', () => { conns.push(c); try { c.send(snapshot()); } catch (e) {} updateShareUI(); });
-    c.on('close', () => { conns = conns.filter(x => x !== c); updateShareUI(); });
-    c.on('error', () => {});
-  });
-  p.on('disconnected', () => { try { p.reconnect(); } catch (e) {} });
-  p.on('error', e => {
-    if (!hosting) return;
-    shareMsg(e.type === 'unavailable-id' ? 'Esperando a que se libere la sesión anterior…' : 'Sin conexión con el servicio. Reintentando…', 'err');
-    clearTimeout(retryTimer);
-    retryTimer = setTimeout(() => { if (hosting) startHost(); }, RETRY_MS);
-  });
-  shareTimer = setInterval(broadcast, 1000);        // también cuando no hay datos nuevos de la bici
-}
-
-/* --- Aparato que solo muestra (el PC) --- */
-function showRemote() {
-  const l = remote.live || {};
-  $('speed').textContent = (l.speed || 0).toFixed(1);
-  $('cadence').textContent = Math.round(l.cadence || 0);
-  $('power').textContent = Math.max(0, l.power || 0);
-  show();
-  if (remote.bike) setStatus('Recibiendo datos del móvil', 'ok');
-  else setStatus('Móvil conectado, pero la bici no. Conéctala en el móvil y pedalea.', 'err');
-}
-
-function scheduleViewRetry() {
-  clearTimeout(retryTimer);
-  retryTimer = setTimeout(() => { if (viewing) connectToHost(); }, RETRY_MS);
-}
-
-function connectToHost() {
-  if (!viewing || !peer || peer.destroyed) return;
-  if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} scheduleViewRetry(); return; }
-  if (viewConn && viewConn.open) return;
-  if (viewConn && Date.now() - viewConnAt < 10000) return;      // todavía negociando
-  try { if (viewConn) viewConn.close(); } catch (e) {}
-  viewConnAt = Date.now();
-  const c = viewConn = peer.connect(PEER_PREFIX + store.viewCode, { reliable: true });
-  c.on('open', () => setStatus('Conectado al móvil. Esperando datos…', 'ok'));
-  c.on('data', d => { remote = d; lastRemote = Date.now(); showRemote(); });
-  c.on('close', () => { if (viewing && viewConn === c) { viewConn = null; setStatus('Conexión con el móvil perdida. Reintentando…', 'err'); scheduleViewRetry(); } });
-  c.on('error', () => {});
-}
-
-async function startView(code) {
-  code = normCode(code);
-  if (code.length !== 8) { shareMsg('El código tiene 8 letras y números.', 'err'); return; }
-  closePeer(); hosting = false; viewing = true; remote = null; lastRemote = 0;
-  store.share = 'view'; store.viewCode = code; save(true);
-  stopAuto(); updateShareUI(); show();
-  setStatus('Conectando con el móvil…');
-  try { await loadPeerJS(); } catch (e) { setStatus('No se pudo cargar la conexión con el móvil. ¿Hay internet?', 'err'); return; }
-  if (!viewing) return;
-  const p = peer = new Peer();
-  p.on('open', () => connectToHost());
-  p.on('disconnected', () => { try { p.reconnect(); } catch (e) {} });
-  p.on('error', e => {
-    if (!viewing) return;
-    setStatus(e.type === 'peer-unavailable' ? 'El móvil no está compartiendo todavía. Reintentando…' : 'Sin conexión con el servicio. Reintentando…', 'err');
-    viewConn = null;
-    scheduleViewRetry();
-  });
-  shareTimer = setInterval(() => {                  // vigilante: reconecta o corta si no llegan datos
-    if (!viewing) return;
-    if (viewConn && viewConn.open && lastRemote && Date.now() - lastRemote > 8000) { try { viewConn.close(); } catch (e) {} }
-    else if (!viewConn || !viewConn.open) connectToHost();
-  }, RETRY_MS);
-}
-
-function stopShare() {
-  const wasViewing = viewing;
-  hosting = false; viewing = false; closePeer(); remote = null;
-  store.share = null; save(true);
-  if (wasViewing) {
-    ['speed:0.0', 'power:0', 'cadence:0'].forEach(x => { const [id, v] = x.split(':'); $(id).textContent = v; });
-    setStatus('Pulsa «Conectar bici» y empieza a pedalear.');
-  }
-  updateShareUI(); show(); shareMsg('');
+function disconnectBike() {
+  manualOff = true; wantConnected = false; stopAuto(); clearLive();
+  try { if (device && device.gatt.connected) device.gatt.disconnect(); } catch (e) {}
+  setBike('idle', 'Desconectada');
 }
 
 /* ===== Pantalla encendida y pantalla completa ===== */
@@ -560,7 +599,6 @@ document.addEventListener('visibilitychange', () => {
   if (device && device.gatt.connected) keepAwake();
   else autoConnect();
 });
-
 async function toggleFull() {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -569,45 +607,64 @@ async function toggleFull() {
 }
 // En pantalla completa se oculta la barra; un toque sobre los datos la muestra u oculta.
 document.addEventListener('fullscreenchange', () => document.body.classList.toggle('immersive', !!document.fullscreenElement));
-$('dash').addEventListener('click', () => { if (document.fullscreenElement) document.body.classList.toggle('immersive'); });
+$('main').addEventListener('click', e => { if (document.fullscreenElement && !e.target.closest('#summary')) document.body.classList.toggle('immersive'); });
 
-/* ===== Demo ===== */
+/* ===== Datos de prueba ===== */
 let demoTimer = null;
-let demoPrevScope = null;
 function stopDemo() {
   if (!demoTimer) return;
-  clearInterval(demoTimer); demoTimer = null;
-  scope = demoPrevScope || scope; sess = { d: 0, k: 0, t: 0 }; show();
+  clearInterval(demoTimer); demoTimer = null; demoExtra = null;
+  $('m-demo').textContent = 'Ver datos de prueba';
+  clearLive(); refresh();
 }
-function demo() {
-  if (demoTimer) { stopDemo(); setStatus('Demo detenida.'); return; }
-  demoPrevScope = scope; scope = 'sesion'; sess = { d: 0, k: 0, t: 0 }; show();
-  let t = 0;
-  setStatus('Modo demo: datos inventados.', 'ok');
+function toggleDemo() {
+  if (demoTimer) { stopDemo(); return; }
+  demoExtra = ZERO(); let t = 0;
+  $('m-demo').textContent = 'Parar los datos de prueba';
+  toast('Datos de prueba: no se guardan.', '', 4000);
   demoTimer = setInterval(() => {
     t++;
-    const cadence = 55 + 10 * Math.sin(t / 8), speed = cadence * 0.42;
-    const power = Math.round(cadence * 1.6);
+    const cadence = 55 + 10 * Math.sin(t / 8), speed = cadence * 0.42, power = Math.round(cadence * 1.6);
     showLive({ speed, cadence, power });
-    add(speed / 3.6, 1, power / 1000, false);   // la demo no se guarda en los totales
+    demoExtra.d += speed / 3.6; demoExtra.t += 1; demoExtra.k += power / 100;   // más rápido que la realidad, para ver el anillo
+    refresh();
   }, 1000);
 }
 
-$('connect').addEventListener('click', connect);
-$('reset').addEventListener('click', resetView);
-$('scopebtn').addEventListener('click', cycleScope);
+/* ===== Borrar datos ===== */
+function clearToday() {
+  if (!confirm('¿Borrar los datos de hoy?')) return;
+  const t = readDay(dayKey()), T = store.total;
+  T.d = Math.max(0, T.d - t.d); T.k = Math.max(0, T.k - t.k); T.t = Math.max(0, T.t - t.t);
+  delete store.days[dayKey()];
+  lastBlock = 0; save(true); refresh();
+}
+function clearAll() {
+  if (!confirm('¿Borrar TODOS los datos guardados?')) return;
+  store = { days: {}, total: ZERO(), last: store.last };
+  lastBlock = 0; save(true); refresh();
+}
+
+/* ===== Menú y botones ===== */
+const openMenu = () => { $('menu').hidden = false; };
+const closeMenu = () => { $('menu').hidden = true; };
+$('bikebtn').addEventListener('click', () => { if (bikeState !== 'connected') connect(); else toast('La bici ya está conectada.', '', 2500); });
 $('full').addEventListener('click', toggleFull);
-$('demo').addEventListener('click', demo);
-$('sharebtn').addEventListener('click', () => { updateShareUI(); $('code-in').value = store.viewCode ? fmtCode(store.viewCode) : ''; $('share').hidden = false; });
-$('share-close').addEventListener('click', () => { $('share').hidden = true; });
-$('host-go').addEventListener('click', startHost);
-$('host-stop').addEventListener('click', stopShare);
-$('view-go').addEventListener('click', () => { startView($('code-in').value); if (normCode($('code-in').value).length === 8) $('share').hidden = true; });
-$('view-stop').addEventListener('click', stopShare);
-show();
-updateShareUI();
-if (store.share === 'view' && store.viewCode) startView(store.viewCode);
-else { if (store.share === 'host') startHost(); autoConnect(); }
+$('more').addEventListener('click', openMenu);
+$('m-close').addEventListener('click', closeMenu);
+$('menu').addEventListener('click', e => { if (e.target === $('menu')) closeMenu(); });
+$('m-pick').addEventListener('click', () => { closeMenu(); connect(); });
+$('m-off').addEventListener('click', () => { closeMenu(); disconnectBike(); });
+$('m-demo').addEventListener('click', () => { closeMenu(); toggleDemo(); });
+$('m-today').addEventListener('click', () => { closeMenu(); clearToday(); });
+$('m-all').addEventListener('click', () => { closeMenu(); clearAll(); });
+$('summary').addEventListener('click', () => nextPage(true));
+
+/* ===== Arranque ===== */
+for (let i = 0; i < PAGES; i++) $('sum-dots').appendChild(document.createElement('i'));
+pageTimer = setInterval(nextPage, 5000);
+refresh();
+autoConnect();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>

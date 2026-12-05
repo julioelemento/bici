@@ -39,40 +39,24 @@ Si la conexión se corta, la app intenta reconectar sola. **Reiniciar** pone a c
 
 La primera vez, pulsa **Conectar bici** y elige tu bici a mano. Chrome recuerda esa elección y, a partir de entonces, la app se conecta sola cada vez que la abres: espera a que la bici se despierte y conecta en cuanto empiezas a pedalear. Si la conexión se corta, también vuelve a conectar sola.
 
-- Si pasados unos 60 segundos no encuentra la bici, lo avisa en la barra de estado y sigue buscando. Pulsa **Conectar bici** para elegirla a mano.
+- Si pasados unos 60 segundos no encuentra la bici, lo indica en el botón de la bici y sigue buscando. Pulsa **Conectar bici** para elegirla a mano.
 - La bici solo admite un móvil a la vez. Si otro móvil (o la app de Sportstech) está conectado, la bici no se anuncia a nadie: hay que desconectarla de ese otro aparato.
 - **Hay que activar dos flags en Chrome** (según la documentación que he encontrado, están ocultos por defecto; si tu versión ya los trae activos, no hará falta). Escribe `chrome://flags` en la barra de direcciones de Chrome, busca y pon en **Enabled**: **Use the new permissions backend for Web Bluetooth** (`#enable-web-bluetooth-new-permissions-backend`) y **Experimental Web Platform features** (`#enable-experimental-web-platform-features`). Pulsa **Relaunch** y, después, elige la bici a mano una vez más: el permiso que diste antes de activar los flags no se guarda.
-- Si los flags no están activos, la app lo avisa en la barra de estado y solo se podrá conectar con el botón **Conectar bici** cada vez que abras la app.
+- Si los flags no están activos, la app lo avisa y solo se podrá conectar con el botón **Conectar bici** cada vez que abras la app.
 - Si borras los datos de Chrome o los permisos del sitio, hay que volver a elegir la bici una vez.
 
-## Ver los datos en el PC (sin Bluetooth en el PC)
+## Pantalla
 
-El móvil sigue siendo el único aparato conectado a la bici y envía los datos por internet al PC, que solo los muestra. Los datos van directamente de un navegador al otro (WebRTC, con la librería PeerJS); el servicio gratuito de PeerJS solo ayuda a que los dos aparatos se encuentren al empezar.
+- **Izquierda:** velocidad. **Derecha:** distancia, calorías, tiempo (siempre de **hoy**), potencia y cadencia.
+- **Calorías:** el anillo se llena hasta 100 kcal y la app dice cuántas faltan. Al llegar a 100 aparece **¡Conseguido!** (con una vibración) y sigue contando hacia 200, 300… en bloques de 100. Debajo queda marcado el último bloque conseguido.
+- **Resumen que rota:** esta semana, este mes, total acumulado y mejor día. Cambia solo cada 5 s; un toque lo pasa a mano.
+- **Semana:** L M X J V S D. Check verde = objetivo de 100 kcal cumplido (con 200 o más se muestra el número de bloques); arco = parcial.
+- **Botón de la bici (abajo a la izquierda):** gris = sin conectar, ámbar = buscando/conectando, verde = conectada, rojo = desconectada o no la encuentra. Los avisos desaparecen solos al conectar.
+- **⋯ Más:** elegir la bici a mano, desconectar, datos de prueba, borrar hoy, borrar todo.
 
-**Configurarlo (una sola vez):**
-1. En el **móvil**, pulsa **Compartir**. Verás un código de 8 caracteres, por ejemplo `K7QM-2XPA`. Pulsa **Empezar a compartir**.
-2. En el **PC**, abre la misma dirección de la página en Chrome o Edge, pulsa **Compartir**, escribe el código en la parte de «Este aparato solo muestra los datos» y pulsa **Ver datos**.
-3. En el móvil, conecta la bici como siempre y pedalea. Los datos aparecen en el PC.
+## Datos guardados
 
-**Después:** el móvil recuerda que está compartiendo y el PC recuerda el código. Al abrir la página en cada aparato, se conectan solos. El botón **Compartir** indica cuántos aparatos están viendo los datos. Para dejarlo, pulsa **Compartir → Dejar de compartir** (móvil) o **Dejar de ver** (PC).
-
-- En el PC puedes cambiar entre **Sesión, Hoy y Total** con el botón **Ver**. Los totales son los del móvil.
-- Hace falta internet en los dos aparatos. Sin internet, el móvil sigue funcionando solo.
-- La librería PeerJS se descarga de internet solo cuando usas Compartir; la app normal no depende de ella.
-- Cualquiera que conozca el código podría ver tus datos de la bici (velocidad, distancia, potencia) mientras compartes. El código se genera al azar y no hay datos personales, pero no lo publiques.
-- Si el PC no conecta nunca, puede ser un problema de red (algunos routers o redes de empresa bloquean este tipo de conexión) o del servicio gratuito de PeerJS, que no tiene garantías. En ese caso se necesitaría un servidor de apoyo propio.
-
-## Totales: sesión, hoy y total
-
-La bici solo envía la distancia de su sesión actual (se reinicia cuando ella quiere) y no envía calorías. Por eso la app guarda los totales en el móvil y los va sumando entre sesiones:
-
-- **Sesión:** desde que abres la app (o pulsas Reiniciar).
-- **Hoy:** todo lo de hoy, aunque cierres y abras la app. Se pone a cero al cambiar de día.
-- **Total:** la suma de todos los días.
-
-El botón **Ver** cambia entre las tres vistas y la etiqueta indica cuál estás viendo. **Reiniciar** pone a cero la vista actual (en Hoy y Total pide confirmación). El modo Demo nunca se guarda.
-
-Los totales viven en Chrome de ese móvil: si borras los datos de Chrome o de la app, se pierden, y no se comparten con otros dispositivos. Si pedaleas con la app cerrada, esa distancia no se cuenta, salvo que la abras en menos de 30 minutos y la bici no haya reiniciado su contador.
+La bici solo envía la distancia de su sesión actual y no envía calorías, así que la app guarda en el móvil lo de cada día y el total, y lo va sumando entre sesiones. Se guardan en Chrome de ese móvil: si borras los datos de Chrome se pierden. Si pedaleas con la app cerrada, esa distancia no se cuenta, salvo que la abras en menos de 30 minutos y la bici no haya reiniciado su contador. Los datos de prueba nunca se guardan.
 
 ## Notas
 
@@ -80,4 +64,3 @@ Los totales viven en Chrome de ese móvil: si borras los datos de Chrome o de la
 - **Pantalla siempre encendida:** la app pide al móvil que no se apague mientras está conectada.
 - **Actualizar la app:** sube el archivo nuevo a GitHub con el mismo nombre. El móvil lo coge la siguiente vez que abra la app con internet.
 - **iPhone:** Safari no admite Web Bluetooth. Haría falta otro navegador compatible (por ejemplo Bluefy).
-- **PC:** para ver los datos no necesita Bluetooth (mira la sección «Ver los datos en el PC»). Si algún día quieres conectar la bici directamente al PC, sí hace falta un Bluetooth que funcione bien con ella.
