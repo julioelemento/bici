@@ -33,7 +33,7 @@
   button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
   button:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
 
-  #app { position: relative; height: 100vh; height: 100dvh; width: 100%; overflow: hidden; display: flex; flex-direction: column; }
+  #app { position: relative; height: 100%; width: 100%; overflow: hidden; display: flex; flex-direction: column; }
 
   /* ---- Datos ---- */
   #main { flex: 1; min-height: 0; min-width: 0; display: flex; overflow: hidden; }
@@ -57,9 +57,11 @@
     #c-speed { flex: 0 0 30%; }
     #c-kcal { gap: 8px; padding: 0 8px; }
     #ring { width: 17vmin; height: 17vmin; }
-    #kcal-main { font-size: 5.4vmin; }
     #sum-vals { gap: 6px; }
-    #sum-vals b { font-size: 6vmin; }
+    #sum-vals b { font-size: 4.6vmin; }
+    #sum-vals span { font-size: 2.8vmin; }
+    #sum-head { gap: 4px; }
+    #kcal-main { font-size: 4.8vmin; }
     #c-speed .num { font-size: 30vmin; }
   }
 
@@ -103,7 +105,8 @@
   .wd span { font-size: 13px; font-weight: 500; color: var(--muted); }
   .wd span.today { font-weight: 700; color: var(--bone); }
   @media (max-width: 600px) {
-    #bar { height: auto; flex-wrap: wrap; padding: 8px 10px; gap: 8px; }
+    #bar { height: auto; flex-wrap: wrap; padding: 6px 10px; gap: 6px; }
+    .wd svg { width: 26px; height: 26px; }
     #bikebtn { flex: 1; width: auto; }
     #week { order: 5; flex: 1 1 100%; }
   }
